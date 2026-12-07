@@ -1,0 +1,80 @@
+/* AnarChess — piste B « Cour renversée »
+   Jetons de design pour les écrans de partie (desktop).
+   À importer une fois (ex. dans assets/css/main.css ou via nuxt.config > css). */
+
+:root {
+  /* Fonds et textes */
+  --encre: #1E1A1D;          /* fond de page */
+  --encre-2: #2A2428;        /* cartes, barres joueur, panneaux */
+  --encre-3: #362E33;        /* survol, entrée « nouveau » du journal */
+  --trait: #4D4249;          /* bordures 1 px */
+  --trait-fort: #6B5D66;     /* pastilles vides, pointillés */
+  --papier: #F6EFE3;         /* texte principal (15:1 sur encre) */
+  --papier-2: #C9BCC2;       /* texte secondaire (9,4:1) */
+  --texte-doux: #E3D8DD;     /* paragraphes dans le panneau */
+  --texte-bulle-2: #4A3F46;  /* texte secondaire dans la bulle du Bouffon */
+
+  /* Plateau et pièces */
+  --craie: #EEE4D6;          /* case claire */
+  --pourpre: #7A4868;        /* case foncée */
+  --pourpre-vif: #9B5A85;
+  --ivoire: #FBF6EC;         /* pièces blanches, anneau de focus */
+  --sel-claire: #F5CF55;     /* case claire sélectionnée */
+  --sel-foncee: #E0AE2A;     /* case foncée sélectionnée */
+
+  /* Accents */
+  --grelot: #F2C230;         /* action principale, sélection, « au trait », Bouffon */
+  --grelot-clair: #F7D766;   /* survol bouton primaire */
+  --grelot-levre: #9C7A10;   /* « lèvre » sous le bouton primaire */
+  --vermillon: #EC5F45;      /* piège, danger, abandon — texte encre dessus, jamais blanc */
+  --vermillon-fonce: #C9402C;
+  --givre: #9FD7E3;          /* gel */
+  --givre-bord: #5DB1C4;
+
+  /* Typographies (Google Fonts) */
+  --font-titre: 'Grenze Gotisch', Georgia, serif;           /* logo, titres, noms d'événement — jamais < 24 px */
+  --font-ui: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;   /* cases, tours, codes */
+
+  /* Formes */
+  --rayon-champ: 6px;
+  --rayon-carte: 12px;
+  --rayon-bulle: 16px;
+  --rayon-pilule: 999px;
+
+  /* Motif arlequin : cadre du plateau et bandeaux, jamais sur les cases */
+  --arlequin: conic-gradient(from 45deg, var(--grelot) 25%, var(--pourpre) 0 50%, var(--grelot) 0 75%, var(--pourpre) 0);
+
+  /* Motifs d'événement (calques de fond de case) */
+  --motif-piege: repeating-linear-gradient(135deg, rgba(236, 95, 69, 0.85) 0 3px, transparent 3px 10px);
+  --motif-gel: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0 1.6px, transparent 2.2px) 0 0 / 12px 12px,
+               linear-gradient(rgba(159, 215, 227, 0.62), rgba(159, 215, 227, 0.62));
+  --motif-mur: repeating-linear-gradient(45deg, rgba(30, 26, 29, 0.75) 0 2px, transparent 2px 9px),
+               repeating-linear-gradient(-45deg, rgba(30, 26, 29, 0.75) 0 2px, transparent 2px 9px);
+
+  /* Mouvement */
+  --duree-survol: 120ms;
+  --duree-selection: 180ms;
+  --duree-annonce: 240ms;
+  --duree-bulle: 4s;
+  --duree-pulsation: 600ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duree-survol: 0ms;
+    --duree-selection: 0ms;
+    --duree-annonce: 120ms; /* fondu seulement */
+    --duree-pulsation: 0ms;
+  }
+}
+
+/* Texte réservé aux lecteurs d'écran */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

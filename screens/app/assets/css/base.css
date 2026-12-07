@@ -1,0 +1,11 @@
+/* Page basics for the « Cour renversée » look (colors come from tokens.css). */
+body {
+  margin: 0;
+  background: var(--encre);
+  color: var(--papier);
+  font-family: var(--font-ui);
+}
+
+button {
+  font-family: inherit;
+}

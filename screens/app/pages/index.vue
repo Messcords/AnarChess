@@ -19,12 +19,6 @@ const board = ref<BoardMatrix>(initialBoard())
 const history = ref<Move[]>([])
 const turn = ref<Color>('white')
 
-const turnLabel = computed(() => {
-  if (turn.value === 'white') {
-    return 'Au tour des blancs'
-  }
-  return 'Au tour des noirs'
-})
 const boardState = ref<BoardState | null>(null)
 const access = ref<PlayerAccess | null>(null)
 const boardId = ref('')
@@ -213,16 +207,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="home">
-    <h1>AnarChess</h1>
+  <PartieEcranJeu :board="board" :history="history" :turn="turn" @move="onMove" @reset="reset">
     <section class="game-controls" aria-label="Gestion de la partie">
-      <button type="button" :disabled="busy" data-testid="create-game" @click="handleCreate">
+      <button type="button" class="button" :disabled="busy" data-testid="create-game" @click="handleCreate">
         Créer une partie
       </button>
-      <form @submit.prevent="handleJoin">
+      <form class="join" @submit.prevent="handleJoin">
         <label for="board-id">Identifiant de la partie</label>
-        <input id="board-id" v-model="boardId" autocomplete="off">
-        <button type="submit" :disabled="busy">Rejoindre</button>
+        <input id="board-id" v-model="boardId" class="field" autocomplete="off">
+        <button type="submit" class="button" :disabled="busy">Rejoindre</button>
       </form>
       <p v-if="access" role="status">
         Partie {{ access.boardId }} — vous jouez
@@ -231,71 +224,70 @@ onBeforeUnmount(() => {
       </p>
       <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
     </section>
-    <p class="turn" data-testid="turn" aria-live="polite">{{ turnLabel }}</p>
-    <DisplayBoard :board="board" :history="history" :turn="turn" @move="onMove" />
-    <button type="button" class="reset" data-testid="reset" :disabled="busy" @click="reset">
-      Réinitialiser
-    </button>
-  </main>
+  </PartieEcranJeu>
 </template>
 
 <style scoped>
-.home {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem;
-  font-family: system-ui, sans-serif;
-}
-
 .game-controls {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
+  gap: 12px;
+  padding: 18px 20px;
+  border-radius: var(--rayon-carte);
+  background: var(--encre-2);
+  box-shadow: inset 0 0 0 1px var(--trait);
+  font-size: 15px;
 }
 
-.game-controls form {
+.game-controls p {
+  margin: 0;
+}
+
+.join {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
-.game-controls input {
-  min-width: 16rem;
-  padding: 0.5rem;
-  font: inherit;
+.join label {
+  width: 100%;
+  color: var(--papier-2);
+  font-size: 14px;
 }
 
-.turn {
-  margin: 0;
-  font-weight: 600;
-  color: #6b4f36;
+.field {
+  flex: 1 1 160px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--rayon-champ);
+  background: var(--encre);
+  color: var(--papier);
+  font: 400 15px var(--font-mono);
+  box-shadow: inset 0 0 0 1px var(--trait-fort);
 }
 
-.error {
-  color: #b42318;
-}
-
-.reset {
-  padding: 0.5rem 1.25rem;
-  font: inherit;
-  border: 1px solid #6b4f36;
-  border-radius: 0.375rem;
-  background: #fff;
-  color: #6b4f36;
+.button {
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--rayon-champ);
+  background: var(--grelot);
+  color: var(--encre);
+  font-weight: 700;
+  font-size: 15px;
   cursor: pointer;
 }
 
-.reset:hover {
-  background: #f0d9b5;
-}
-
-button:disabled {
+.button:disabled {
   cursor: wait;
   opacity: 0.7;
+}
+
+.error {
+  color: var(--grelot);
+  font-weight: 700;
 }
 </style>
