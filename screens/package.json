@@ -7,9 +7,11 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "postinstall": "nuxt prepare",
+    "postinstall": "if [ -f ../docs/openapi.yaml ]; then pnpm contract:types; fi && nuxt prepare",
     "test": "vitest",
-    "test:run": "vitest run"
+    "test:run": "vitest run",
+    "contract:types": "openapi-typescript ../docs/openapi.yaml -o app/types/api.gen.ts",
+    "typecheck": "pnpm contract:types && nuxi typecheck"
   },
   "dependencies": {
     "@nuxt/eslint": "1.17.0",
@@ -23,6 +25,8 @@
     "vue-router": "^5.4.0"
   },
   "devDependencies": {
-    "typescript": "6.0.3"
+    "openapi-typescript": "^7.13.0",
+    "typescript": "6.0.3",
+    "vue-tsc": "^3.4.1"
   }
 }
