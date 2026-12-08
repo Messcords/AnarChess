@@ -11,12 +11,20 @@ import {
   type PlayerAccess,
 } from '~/utils/apiClient'
 import type { Square } from '~/utils/chess'
-import { initialBoard, type BoardMatrix } from '~/utils/pieces'
+import { initialBoard, type BoardMatrix, type Color } from '~/utils/pieces'
 import { playMove, type Move, type PromotionPiece } from '~/utils/rules'
 
 const board = ref<BoardMatrix>(initialBoard())
 // Moves played from this screen, needed to know if castling is still allowed.
 const history = ref<Move[]>([])
+const turn = ref<Color>('white')
+
+const turnLabel = computed(() => {
+  if (turn.value === 'white') {
+    return 'Au tour des blancs'
+  }
+  return 'Au tour des noirs'
+})
 const boardState = ref<BoardState | null>(null)
 const access = ref<PlayerAccess | null>(null)
 const boardId = ref('')
@@ -33,6 +41,15 @@ let refreshTimer: ReturnType<typeof setInterval> | undefined
 function applyBoardState(state: BoardState) {
   boardState.value = state
   board.value = state.board
+  turn.value = state.gameState.turn
+}
+
+function passTurn() {
+  if (turn.value === 'white') {
+    turn.value = 'black'
+  } else {
+    turn.value = 'white'
+  }
 }
 
 function errorText(error: unknown): string {
@@ -115,6 +132,7 @@ async function onMove(from: Square, to: Square, promotion?: PromotionPiece) {
   if (!access.value || !boardState.value) {
     board.value = nextBoard
     history.value = [...history.value, move]
+    passTurn()
     return
   }
 
@@ -161,6 +179,7 @@ async function reset() {
   }
   board.value = initialBoard()
   history.value = []
+  turn.value = 'white'
 }
 
 onMounted(() => {
@@ -212,7 +231,8 @@ onBeforeUnmount(() => {
       </p>
       <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
     </section>
-    <DisplayBoard :board="board" :history="history" @move="onMove" />
+    <p class="turn" data-testid="turn" aria-live="polite">{{ turnLabel }}</p>
+    <DisplayBoard :board="board" :history="history" :turn="turn" @move="onMove" />
     <button type="button" class="reset" data-testid="reset" :disabled="busy" @click="reset">
       Réinitialiser
     </button>
@@ -248,6 +268,12 @@ onBeforeUnmount(() => {
   min-width: 16rem;
   padding: 0.5rem;
   font: inherit;
+}
+
+.turn {
+  margin: 0;
+  font-weight: 600;
+  color: #6b4f36;
 }
 
 .error {
