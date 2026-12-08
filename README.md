@@ -1,46 +1,92 @@
 # AnarChess
 
-A chess game where anarchy rules the game
+AnarChess est un jeu d'échecs en ligne où l'anarchie s'invite sur le plateau.
+Le projet réunit une interface Nuxt, une API FastAPI et une base MongoDB.
+
+## Fonctionnalités
+
+- création d'une partie et partage de son identifiant ;
+- partie à deux joueurs, avec attribution des blancs et des noirs ;
+- synchronisation de l'état du plateau entre les joueurs ;
+- déplacements et prises pour toutes les pièces, tour par tour ;
+- roque, promotion des pions et réinitialisation de la partie ;
+- conservation des parties dans MongoDB.
+
+La mise en échec, l'échec et mat et la prise en passant ne sont pas encore pris
+en charge.
 
 ## Structure du projet
 
 | Dossier | Contenu | Outils |
 |---------|---------|--------|
-| [endpoints/](endpoints) | Backend : API FastAPI | Python 3.14+, [uv](https://docs.astral.sh/uv/), Make |
-| [screens/](screens) | Frontend : application Nuxt | Node.js, [pnpm](https://pnpm.io/), Make |
-| [docs/](docs) | Documentation et contrat d'API | |
+| [endpoints/](endpoints/) | API REST et accès à MongoDB | Python 3.14+, FastAPI, PyMongo, [uv](https://docs.astral.sh/uv/) |
+| [screens/](screens/) | Interface web | Nuxt 4, Vue 3, TypeScript, [pnpm](https://pnpm.io/) |
+| [docs/](docs/) | Contrat OpenAPI, besoins et documentation technique | OpenAPI, Redocly |
 
-Chaque partie possède son propre README avec les instructions d'installation et de lancement :
+Les instructions de développement propres à chaque application se trouvent dans
+les README du [backend](endpoints/README.md) et du
+[frontend](screens/README.md).
 
-- [Backend](endpoints/README.md)
-- [Frontend](screens/README.md)
+## Démarrage avec Docker
 
-## Démarrage rapide
+Prérequis : [Docker](https://docs.docker.com/get-docker/) avec Docker Compose et
+GNU Make.
 
-Prérequis : [Docker](https://docs.docker.com/get-docker/) avec Docker Compose et GNU Make.
-
-Depuis la racine du projet, une seule commande installe les dépendances, démarre MongoDB,
-le backend et le frontend :
+Depuis la racine du projet, construisez les images et démarrez MongoDB, l'API et
+le frontend en arrière-plan :
 
 ```bash
-make
+make up
 ```
 
-Une fois le démarrage terminé :
+Les services sont ensuite disponibles aux adresses suivantes :
 
-- application : <http://localhost:3000>
-- API : <http://localhost:8000>
-- documentation de l'API : <http://localhost:8000/docs>
+| Service | Adresse |
+|---------|---------|
+| Application | <http://localhost:3000> |
+| API | <http://localhost:8000> |
+| Documentation interactive de l'API | <http://localhost:8000/docs> |
 
-`Ctrl+C` arrête les services. `make down` les arrête et supprime leurs conteneurs.
-Les données MongoDB sont conservées dans un volume Docker.
+Suivez les journaux avec `make logs`. La commande `make down` arrête et supprime
+les conteneurs ; les parties restent conservées dans le volume Docker
+`mongo-data`.
 
-Dans les dossiers `endpoints` et `screens`, `make check` lance les tests et `make help` liste les commandes de développement.
-Côté backend, `make contract` vérifie que l'API respecte le contrat [docs/openapi.yaml](docs/openapi.yaml) avec Schemathesis (voir [endpoints/README.md](endpoints/README.md#tests-de-contrat-schemathesis)).
+### Commandes disponibles
+
+| Commande | Description |
+|----------|-------------|
+| `make` ou `make help` | Affiche l'aide |
+| `make up` | Construit et démarre tous les services |
+| `make logs` | Suit les journaux des services |
+| `make down` | Arrête et supprime les conteneurs |
+| `make rebuild` | Reconstruit les images sans utiliser le cache |
+
+## Développement local
+
+Le backend et le frontend peuvent être exécutés séparément sans Docker pour le
+développement. Consultez leurs guides pour installer les dépendances et lancer
+les serveurs avec rechargement automatique :
+
+- [développer le backend](endpoints/README.md) ;
+- [développer le frontend](screens/README.md).
+
+Dans chacun de ces dossiers, `make help` liste les commandes disponibles et
+`make check` lance les tests. Le backend fournit également `make contract` pour
+vérifier l'API avec Schemathesis et `make load` pour exécuter les tests de
+charge.
+
+### Configuration
+
+| Variable | Service | Valeur par défaut |
+|----------|---------|-------------------|
+| `MONGO_URI` | Backend | `mongodb://localhost:27017` |
+| `MONGO_DB_NAME` | Backend | `AnarChessDB` |
+| `CORS_ORIGINS` | Backend | `http://localhost:3000,http://127.0.0.1:3000` |
+| `NUXT_PUBLIC_API_BASE` | Frontend | `http://127.0.0.1:8000` |
 
 ## Documentation
 
-- User stories : [docs/user-stories.md](docs/user-stories.md)
-- Contrat d'API : [docs/openapi.yaml](docs/openapi.yaml)
-- Carte des dépendances : [docs/carte-dependances.md](docs/carte-dependances.md)
-- Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md)
+- [User stories](docs/user-stories.md)
+- [Contrat OpenAPI](docs/openapi.yaml)
+- [Carte de traçabilité](docs/carte-dependances.md)
+- [Guide de contribution](CONTRIBUTING.md)
