@@ -1,0 +1,7 @@
+# Schemathesis config for the CI "contract" job (schemathesis run, in endpoints/).
+# Without a real board, GET / PATCH / join / reset only get 404 and their 200
+# responses are never checked against the contract. The CI creates a board
+# first and passes its id and white token through these variables.
+[parameters]
+"path.id" = "${BOARD_ID}"
+"header.X-Player-Token" = "${PLAYER_TOKEN}"

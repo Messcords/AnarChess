@@ -158,10 +158,20 @@ jobs:
           cat ../api.log
           exit 1
 
+      # Without a real board, GET / PATCH / join / reset only answer 404 and
+      # their 200 responses are never checked (see contract/schemathesis.toml).
+      - name: Create a test board
+        run: |
+          board=$(curl --silent --fail -X POST http://127.0.0.1:8000/boards)
+          echo "BOARD_ID=$(echo "$board" | jq -r .boardId)" >> "$GITHUB_ENV"
+          echo "PLAYER_TOKEN=$(echo "$board" | jq -r .token)" >> "$GITHUB_ENV"
+
       - name: Schemathesis against the running back
         working-directory: endpoints
         run: >-
-          uv run --no-sync schemathesis run ../docs/openapi.yaml
+          uv run --no-sync schemathesis
+          --config-file contract/schemathesis.toml
+          run ../docs/openapi.yaml
           --url http://127.0.0.1:8000
           --checks all
 
