@@ -38,6 +38,19 @@ Les données MongoDB sont conservées dans un volume Docker.
 Dans les dossiers `endpoints` et `screens`, `make check` lance les tests et `make help` liste les commandes de développement.
 Côté backend, `make contract` vérifie que l'API respecte le contrat [docs/openapi.yaml](docs/openapi.yaml) avec Schemathesis (voir [endpoints/README.md](endpoints/README.md#tests-de-contrat-schemathesis)).
 
+## Images Docker (ghcr.io)
+
+À chaque push sur `main` (PR fusionnée), le workflow [CD](.github/workflows/cd.yml) publie
+les images du backend et du frontend, avec les tags `latest` et le SHA du commit :
+
+- backend : [ghcr.io/messcords/anarchess-back](https://github.com/Messcords/AnarChess/pkgs/container/anarchess-back)
+- frontend : [ghcr.io/messcords/anarchess-front](https://github.com/Messcords/AnarChess/pkgs/container/anarchess-front)
+
+```bash
+docker pull ghcr.io/messcords/anarchess-back:latest
+docker pull ghcr.io/messcords/anarchess-front:latest
+```
+
 ## Documentation
 
 - User stories : [docs/user-stories.md](docs/user-stories.md)
