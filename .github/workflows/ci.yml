@@ -9,9 +9,86 @@ on:
       - main
       - dev
 
+# lint -> test-back + test-front (parallel) -> contract (after test-back)
+#      -> build (after test-front and contract)
 jobs:
-  frontend:
-    name: Frontend
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Contract (rules: redocly.yaml)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npx --yes @redocly/cli@2.88.0 lint docs/openapi.yaml
+
+      # Front
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: screens/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+        working-directory: screens
+
+      - run: pnpm exec nuxt prepare
+        working-directory: screens
+
+      - run: make lint
+        working-directory: screens
+
+      # Back
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: endpoints/uv.lock
+
+      - run: uv sync --locked --no-install-project
+        working-directory: endpoints
+
+      - run: make lint
+        working-directory: endpoints
+
+  test-back:
+    name: test-back
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: endpoints/uv.lock
+
+      - run: uv sync --locked --no-install-project
+        working-directory: endpoints
+
+      - run: make check
+        working-directory: endpoints
+
+      - run: make audit
+        working-directory: endpoints
+
+  test-front:
+    name: test-front
+    needs: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,45 +109,29 @@ jobs:
       - run: pnpm exec nuxt prepare
         working-directory: screens
 
-      - run: make lint
-        working-directory: screens
-
       - run: make check
         working-directory: screens
 
       - run: make audit
         working-directory: screens
 
-  backend:
-    name: Backend
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.14"
-
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-          cache-dependency-glob: endpoints/uv.lock
-
-      - run: uv sync --locked --no-install-project
-        working-directory: endpoints
-
-      - run: make lint
-        working-directory: endpoints
-
-      - run: make check
-        working-directory: endpoints
-
-      - run: make audit
-        working-directory: endpoints
-        
   contract:
-    name: API contract (Schemathesis)
+    name: contract
+    needs: test-back
     runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:8
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 20
+    env:
+      MONGO_URI: mongodb://localhost:27017
+      MONGO_DB_NAME: AnarChessCI
     steps:
       - uses: actions/checkout@v4
 
@@ -86,8 +147,51 @@ jobs:
       - run: uv sync --locked --no-install-project
         working-directory: endpoints
 
-      # Non-blocking until the known contract mismatches are fixed.
-      # Remove continue-on-error to make it a required check.
-      - run: make contract
+      - name: Start the back
         working-directory: endpoints
-        continue-on-error: true
+        run: |
+          uv run --no-sync uvicorn main:app --app-dir src --port 8000 > ../api.log 2>&1 &
+          for _ in $(seq 1 30); do
+            curl --silent --fail http://127.0.0.1:8000/health && exit 0
+            sleep 1
+          done
+          cat ../api.log
+          exit 1
+
+      - name: Schemathesis against the running back
+        working-directory: endpoints
+        run: >-
+          uv run --no-sync schemathesis run ../docs/openapi.yaml
+          --url http://127.0.0.1:8000
+          --checks all
+
+      - name: Back logs
+        if: failure()
+        run: cat api.log
+
+  build:
+    name: build
+    needs: [test-front, contract]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: screens/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+        working-directory: screens
+
+      - run: make build
+        working-directory: screens
+
+      - run: docker build --tag anarchess-endpoints ./endpoints
+
+      - run: docker build --tag anarchess-screens ./screens

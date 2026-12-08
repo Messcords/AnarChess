@@ -1,0 +1,7 @@
+# Lint configuration for docs/openapi.yaml (CI job "lint").
+extends:
+  - recommended
+rules:
+  # Players authenticate with the documented X-Player-Token header parameter,
+  # not with a securityScheme, so this rule does not apply to the contract.
+  security-defined: off
