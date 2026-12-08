@@ -9,7 +9,9 @@ Board = Annotated[list[BoardRow], Field(min_length=8, max_length=8)]
 
 
 class RequestModel(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    # The contract does not set additionalProperties: false, so unknown
+    # fields are allowed: ignore them instead of rejecting the request.
+    model_config = ConfigDict(extra="ignore")
 
 
 class CreateBoardRequest(RequestModel):

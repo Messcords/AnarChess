@@ -17,21 +17,25 @@ Chaque partie possède son propre README avec les instructions d'installation et
 
 ## Démarrage rapide
 
-Backend (depuis `endpoints`) :
+Prérequis : [Docker](https://docs.docker.com/get-docker/) avec Docker Compose et GNU Make.
+
+Depuis la racine du projet, une seule commande installe les dépendances, démarre MongoDB,
+le backend et le frontend :
 
 ```bash
-make install
-make serve   # http://127.0.0.1:8000
+make
 ```
 
-Frontend (depuis `screens`) :
+Une fois le démarrage terminé :
 
-```bash
-make install
-make serve   # http://localhost:3000
-```
+- application : <http://localhost:3000>
+- API : <http://localhost:8000>
+- documentation de l'API : <http://localhost:8000/docs>
 
-Dans les deux dossiers, `make check` lance le lint et les tests, et `make help` liste les commandes.
+`Ctrl+C` arrête les services. `make down` les arrête et supprime leurs conteneurs.
+Les données MongoDB sont conservées dans un volume Docker.
+
+Dans les dossiers `endpoints` et `screens`, `make check` lance les tests et `make help` liste les commandes de développement.
 Côté backend, `make contract` vérifie que l'API respecte le contrat [docs/openapi.yaml](docs/openapi.yaml) avec Schemathesis (voir [endpoints/README.md](endpoints/README.md#tests-de-contrat-schemathesis)).
 
 ## Documentation

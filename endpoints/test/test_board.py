@@ -32,7 +32,7 @@ def test_create_board_returns_player_access() -> None:
 @pytest.mark.contract("createBoard")
 def test_create_board_rejects_invalid_parameters() -> None:
     with TestClient(app) as client:
-        response = client.post("/boards", json={"includeJester": False})
+        response = client.post("/boards", json={"ruleSet": 123})
 
     assert response.status_code == 400
     assert response.json() == {
@@ -101,3 +101,22 @@ def test_get_board_state() -> None:
         ["wP", "wP", "wP", "wP", "wP", "wP", "wP", "wP"],
         ["wR", "wN", "wB", "wQ", "wK", "wB", "wN", "wR"],
     ]
+
+
+def test_framework_errors_use_the_contract_error_body() -> None:
+    with TestClient(app) as client:
+        unreadable = client.post(
+            "/boards",
+            content=b"\xff\xfe",
+            headers={"Content-Type": "application/json"},
+        )
+        not_allowed = client.options("/boards/brd_01")
+
+    assert unreadable.status_code == 400
+    assert unreadable.json() == {
+        "code": "invalid_request",
+        "message": "Invalid request parameters",
+    }
+    assert not_allowed.status_code == 405
+    assert not_allowed.json()["code"] == "method_not_allowed"
+    assert not_allowed.headers["allow"] == "GET, PATCH"

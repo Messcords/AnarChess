@@ -150,21 +150,43 @@ class BoardService:
     async def reset(
         self, board_id: str, token: str | None, rule_set: str | None
     ) -> BoardState:
-        state, tokens = await self._get(board_id)
-        self._authorize(tokens, token)
-        previous_state = state.model_copy(deep=True)
-        state.gameState.status = (
-            "in_progress"
-            if any(player.role == "black" for player in state.gameState.players)
-            else "waiting"
-        )
-        state.gameState.turn = "white"
-        state.gameState.outcome = None
-        if rule_set is not None:
-            state.gameState.ruleSet = rule_set
-        state.board = initial_board()
-        await self._save(board_id, previous_state, state, token)
-        return state
+        # Reset overwrites the game whatever it was, so a concurrent move must
+        # not make it fail (the contract has no 409 for reset). Only the
+        # player list matters (it sets the status): a black player joins at
+        # most once, so a second attempt always matches.
+        for _ in range(2):
+            state, tokens = await self._get(board_id)
+            self._authorize(tokens, token)
+            players = state.gameState.players
+            state.gameState.status = (
+                "in_progress"
+                if any(player.role == "black" for player in players)
+                else "waiting"
+            )
+            state.gameState.turn = "white"
+            state.gameState.outcome = None
+            if rule_set is not None:
+                state.gameState.ruleSet = rule_set
+            state.board = initial_board()
+            result = await self._collection.update_one(
+                {
+                    "_id": board_id,
+                    "tokens": token,
+                    "state.gameState.players": [p.model_dump() for p in players],
+                },
+                {
+                    "$set": {
+                        "state.gameState.status": state.gameState.status,
+                        "state.gameState.turn": state.gameState.turn,
+                        "state.gameState.outcome": None,
+                        "state.gameState.ruleSet": state.gameState.ruleSet,
+                        "state.board": state.board,
+                    }
+                },
+            )
+            if result.matched_count:
+                return state
+        raise BoardError(409, "board_changed", "Board state changed; refresh and retry")
 
     async def _save(
         self,
