@@ -11,9 +11,12 @@ import {
   type PlayerAccess,
 } from '~/utils/apiClient'
 import type { Square } from '~/utils/chess'
-import { initialBoard, movePiece, type BoardMatrix } from '~/utils/pieces'
+import { initialBoard, type BoardMatrix } from '~/utils/pieces'
+import { playMove, type Move, type PromotionPiece } from '~/utils/rules'
 
 const board = ref<BoardMatrix>(initialBoard())
+// Moves played from this screen, needed to know if castling is still allowed.
+const history = ref<Move[]>([])
 const boardState = ref<BoardState | null>(null)
 const access = ref<PlayerAccess | null>(null)
 const boardId = ref('')
@@ -105,13 +108,16 @@ async function refreshBoard() {
   }
 }
 
-async function onMove(from: Square, to: Square) {
+async function onMove(from: Square, to: Square, promotion?: PromotionPiece) {
+  const nextBoard = playMove(board.value, from, to, promotion)
+  const move: Move = { from, to }
+
   if (!access.value || !boardState.value) {
-    board.value = movePiece(board.value, from, to)
+    board.value = nextBoard
+    history.value = [...history.value, move]
     return
   }
 
-  const nextBoard = movePiece(board.value, from, to)
   const state = boardState.value.gameState
   const update: BoardStateUpdate = {
     gameState: {
@@ -126,6 +132,7 @@ async function onMove(from: Square, to: Square) {
   errorMessage.value = ''
   try {
     applyBoardState(await updateBoardState(apiBase, access.value, update))
+    history.value = [...history.value, move]
   } catch (error) {
     errorMessage.value = errorText(error)
     try {
@@ -144,6 +151,7 @@ async function reset() {
     errorMessage.value = ''
     try {
       applyBoardState(await resetRemoteBoard(apiBase, access.value))
+      history.value = []
     } catch (error) {
       errorMessage.value = errorText(error)
     } finally {
@@ -152,6 +160,7 @@ async function reset() {
     return
   }
   board.value = initialBoard()
+  history.value = []
 }
 
 onMounted(() => {
@@ -203,7 +212,7 @@ onBeforeUnmount(() => {
       </p>
       <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
     </section>
-    <DisplayBoard :board="board" @move="onMove" />
+    <DisplayBoard :board="board" :history="history" @move="onMove" />
     <button type="button" class="reset" data-testid="reset" :disabled="busy" @click="reset">
       Réinitialiser
     </button>
