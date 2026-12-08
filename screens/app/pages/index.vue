@@ -221,6 +221,7 @@ onBeforeUnmount(() => {
         Partie {{ access.boardId }} — vous jouez
         {{ access.role === 'white' ? 'les blancs' : 'les noirs' }}.
         {{ boardState?.gameState.status === 'waiting' ? 'En attente d’un adversaire.' : '' }}
+        <span v-if="boardState">Coup n° {{ boardState.gameState.moveCount + 1 }}.</span>
       </p>
       <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
     </section>
