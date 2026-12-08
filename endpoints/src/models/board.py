@@ -1,11 +1,22 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictStr
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StrictStr
 
 PlayerRole = Literal["white", "black"]
 BoardStatus = Literal["waiting", "in_progress", "finished"]
 BoardRow = Annotated[list[StrictStr], Field(min_length=8, max_length=8)]
 Board = Annotated[list[BoardRow], Field(min_length=8, max_length=8)]
+
+
+def _reject_null(value: object) -> object:
+    if value is None:
+        raise ValueError("must not be null")
+    return value
+
+
+# An optional request field the contract does not mark nullable: it may be
+# absent (the default is not validated) but an explicit null is rejected.
+NotNull = BeforeValidator(_reject_null)
 
 
 class RequestModel(BaseModel):
@@ -19,11 +30,11 @@ class CreateBoardRequest(RequestModel):
 
 
 class JoinBoardRequest(RequestModel):
-    preferredRole: PlayerRole | None = None
+    preferredRole: Annotated[PlayerRole | None, NotNull] = None
 
 
 class ResetBoardRequest(RequestModel):
-    ruleSet: StrictStr | None = None
+    ruleSet: Annotated[StrictStr | None, NotNull] = None
 
 
 class Player(BaseModel):
@@ -56,7 +67,7 @@ class GameState(BaseModel):
 class GameStateUpdate(RequestModel):
     status: BoardStatus
     turn: PlayerRole
-    ruleSet: StrictStr | None = None
+    ruleSet: Annotated[StrictStr | None, NotNull] = None
     outcome: GameOutcome | None = None
 
 
