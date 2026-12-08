@@ -109,6 +109,11 @@ jobs:
       - run: pnpm exec nuxt prepare
         working-directory: screens
 
+      # Fails if the front reads or sends a field absent from docs/openapi.yaml.
+      - name: Check the front against the API contract
+        run: make typecheck
+        working-directory: screens
+
       - run: make check
         working-directory: screens
 
