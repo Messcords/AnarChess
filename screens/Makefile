@@ -35,7 +35,9 @@ check:
 	$(PNPM) test:run
 
 typecheck:
-	$(PNPM) typecheck
+	$(PNPM) contract:types
+	git diff --exit-code app/types/api.gen.ts
+	$(PNPM) exec nuxi typecheck
 
 lint:
 	$(PNPM) exec eslint .
