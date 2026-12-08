@@ -1,8 +1,7 @@
-export interface ApiErrorBody {
-  code: string
-  message: string
-  details?: Record<string, unknown>
-}
+import type { components } from '../types/api.gen'
+
+/** Contract `Error` body (docs/openapi.yaml). */
+export type ApiErrorBody = components['schemas']['Error']
 
 export class ApiError extends Error {
   readonly status: number
