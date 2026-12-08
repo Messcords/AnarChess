@@ -72,7 +72,3 @@ class BoardStateUpdate(RequestModel):
 class Error(BaseModel):
     code: str
     message: str
-
-
-class CreateBoardError(BaseModel):
-    detail: str
