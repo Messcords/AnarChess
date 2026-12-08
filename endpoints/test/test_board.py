@@ -12,8 +12,8 @@ def test_create_board_returns_player_access() -> None:
     assert response.status_code == 201
     player_access = response.json()
 
-    assert set(player_access) == {"boardId", "board", "playerId", "role", "token"}
-    assert player_access["boardId"].startswith("brd_")
+    assert set(player_access) == {"gameId", "board", "playerId", "role", "token"}
+    assert player_access["gameId"].startswith("brd_")
     assert player_access["board"] == [
         ["bR", "bN", "bB", "bQ", "bK", "bB", "bN", "bR"],
         ["bP", "bP", "bP", "bP", "bP", "bP", "bP", "bP"],
@@ -72,7 +72,7 @@ def test_get_board_state() -> None:
         created_response = client.post("/boards")
         assert created_response.status_code == 201
         white_player = created_response.json()
-        board_id = white_player["boardId"]
+        board_id = white_player["gameId"]
 
         joined_response = client.post(f"/boards/{board_id}/join")
         assert joined_response.status_code == 200

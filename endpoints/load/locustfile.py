@@ -38,7 +38,7 @@ def create_race_board(environment, **_kwargs) -> None:
         return
     response = requests.post(f"{environment.host}/boards", json={}, timeout=10)
     response.raise_for_status()
-    race_board_id = response.json()["boardId"]
+    race_board_id = response.json()["gameId"]
 
 
 @events.test_stop.add_listener
@@ -61,7 +61,7 @@ class Player(HttpUser):
                 self.stop()
                 return
             created = response.json()
-        self.board_id = created["boardId"]
+        self.board_id = created["gameId"]
         self.white_token = created["token"]
         self.board = created["board"]
         self.turn = "white"
@@ -148,7 +148,7 @@ class CreateRush(HttpUser):
             if response.status_code != 201:
                 response.failure(f"unexpected status {response.status_code}")
                 return
-            board_id = response.json()["boardId"]
+            board_id = response.json()["gameId"]
             if board_id in created_board_ids:
                 outcomes["duplicate"] += 1
                 response.failure(f"duplicate boardId {board_id}")

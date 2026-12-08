@@ -9,7 +9,7 @@ from main import app
 def test_board_state_survives_backend_restart(fake_db) -> None:
     with TestClient(app) as client:
         created = client.post("/boards").json()
-        board_id = created["boardId"]
+        board_id = created["gameId"]
         player_token = created["token"]
 
     with TestClient(app) as client:
@@ -24,7 +24,7 @@ def test_board_state_survives_backend_restart(fake_db) -> None:
 def test_join_roles_and_capacity() -> None:
     with TestClient(app) as client:
         white = client.post("/boards").json()
-        board_id = white["boardId"]
+        board_id = white["gameId"]
         black = client.post(f"/boards/{board_id}/join")
         assert black.status_code == 200
         assert black.json()["role"] == "black"
@@ -62,7 +62,7 @@ def test_join_roles_and_capacity() -> None:
 def test_update_and_reset_board() -> None:
     with TestClient(app) as client:
         white = client.post("/boards").json()
-        board_id = white["boardId"]
+        board_id = white["gameId"]
         black = client.post(f"/boards/{board_id}/join").json()
         headers = {"X-Player-Token": black["token"]}
         board = deepcopy(white["board"])
@@ -145,7 +145,7 @@ def test_update_and_reset_board() -> None:
 def test_reset_waiting_board_and_missing_board_errors() -> None:
     with TestClient(app) as client:
         white = client.post("/boards", json={"ruleSet": "custom"}).json()
-        board_id = white["boardId"]
+        board_id = white["gameId"]
         headers = {"X-Player-Token": white["token"]}
         reset = client.post(f"/boards/{board_id}/reset", headers=headers)
         assert reset.status_code == 200
@@ -183,7 +183,7 @@ def test_generated_openapi_describes_board_matrix() -> None:
 def test_unknown_fields_are_ignored_and_null_bodies_rejected() -> None:
     with TestClient(app) as client:
         white = client.post("/boards").json()
-        board_id = white["boardId"]
+        board_id = white["gameId"]
         null_body = {"content": "null", "headers": {"Content-Type": "application/json"}}
         assert client.post(f"/boards/{board_id}/join", **null_body).status_code == 400
 
@@ -212,7 +212,7 @@ def test_unknown_fields_are_ignored_and_null_bodies_rejected() -> None:
 def test_optional_fields_reject_null() -> None:
     with TestClient(app) as client:
         white = client.post("/boards").json()
-        board_id = white["boardId"]
+        board_id = white["gameId"]
         headers = {"X-Player-Token": white["token"]}
         join = f"/boards/{board_id}/join"
         assert client.post(join, json={"preferredRole": None}).status_code == 400

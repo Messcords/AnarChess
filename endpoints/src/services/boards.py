@@ -61,7 +61,7 @@ class BoardService:
             {"_id": board_id, "state": state.model_dump(), "tokens": [token]}
         )
         return CreatedPlayerAccess(
-            boardId=board_id,
+            gameId=board_id,
             playerId=player_id,
             role="white",
             token=token,
@@ -122,7 +122,7 @@ class BoardService:
                 raise BoardError(409, "board_finished", "Board is finished")
             raise BoardError(409, "role_unavailable", "No requested role is available")
         return PlayerAccess(
-            boardId=board_id, playerId=player.playerId, role=role, token=token
+            gameId=board_id, playerId=player.playerId, role=role, token=token
         )
 
     async def get(self, board_id: str) -> BoardState:

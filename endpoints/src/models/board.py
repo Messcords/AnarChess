@@ -43,7 +43,7 @@ class Player(BaseModel):
 
 
 class PlayerAccess(Player):
-    boardId: str
+    gameId: str
     token: str
 
 
