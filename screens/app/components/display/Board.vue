@@ -1,13 +1,7 @@
 <script setup lang="ts">
-import { FILES, RANKS, boardSquares, isLightSquare, type Square } from '~/utils/chess'
-import {
-  cellAt,
-  pieceColor,
-  pieceGlyph,
-  type BoardMatrix,
-  type Color,
-  type PieceCode,
-} from '~/utils/pieces'
+import { boardSquares, isLightSquare, type Square } from '~/utils/chess'
+import { pieceImage, squareLook, type LastMovePart, type SquareState } from '~/utils/caseStyle'
+import { cellAt, pieceColor, type BoardMatrix, type Color, type PieceCode } from '~/utils/pieces'
 import {
   PROMOTION_PIECES,
   isPromotion,
@@ -68,7 +62,7 @@ const promotionChoices = computed(() => {
     const newPiece = promotedPiece(pawn, choice)
     return {
       choice,
-      glyph: pieceGlyph(newPiece),
+      image: pieceImage(newPiece),
       label: PROMOTION_LABELS[choice],
     }
   })
@@ -81,13 +75,46 @@ const targets = computed(() => {
   return legalMoves(props.board, selected.value, props.history)
 })
 
-const cells = computed(() =>
-  boardSquares().map((square) => ({
+const lastMove = computed(() => props.history.at(-1))
+
+function lastMovePart(square: Square): LastMovePart | null {
+  const move = lastMove.value
+  if (move === undefined) {
+    return null
+  }
+  if (move.from === square) {
+    return 'from'
+  }
+  if (move.to === square) {
+    return 'to'
+  }
+  return null
+}
+
+function squareState(square: Square): SquareState {
+  const piece = cellAt(props.board, square)
+  const isTarget = targets.value.includes(square)
+  return {
     square,
-    light: isLightSquare(square),
-    code: cellAt(props.board, square),
-    target: targets.value.includes(square),
-  })),
+    piece,
+    selected: selected.value === square,
+    move: isTarget && piece === '',
+    capture: isTarget && piece !== '',
+    lastMove: lastMovePart(square),
+  }
+}
+
+const cells = computed(() =>
+  boardSquares().map((square) => {
+    const state = squareState(square)
+    return {
+      ...state,
+      light: isLightSquare(square),
+      look: squareLook(state),
+      file: square[0],
+      rank: square[1],
+    }
+  }),
 )
 
 function canSelect(square: Square, from: Square | null): boolean {
@@ -145,38 +172,51 @@ function cancelPromotion() {
 </script>
 
 <template>
-  <div class="board">
-    <div class="ranks">
-      <span v-for="rank in RANKS" :key="rank" class="coord-rank">{{ rank }}</span>
-    </div>
-
-    <div class="grid">
+  <div class="frame">
+    <div class="grid" role="group" aria-label="Échiquier, vue des Blancs">
       <button
-        v-for="{ square, light, code, target } in cells"
-        :key="square"
+        v-for="cell in cells"
+        :key="cell.square"
         type="button"
         class="square"
         :class="[
-          light ? 'light' : 'dark',
+          cell.light ? 'light' : 'dark',
           {
-            selected: selected === square,
-            target: target && code === '',
-            capture: target && code !== '',
+            selected: cell.selected,
+            target: cell.move,
+            capture: cell.capture,
+            'last-move': cell.lastMove !== null,
           },
         ]"
-        :data-square="square"
-        :aria-label="square"
-        :aria-pressed="selected === square"
-        @click="onSquareClick(square)"
+        :style="cell.look.style"
+        :data-square="cell.square"
+        :aria-label="cell.look.ariaLabel"
+        :aria-pressed="cell.selected"
+        @click="onSquareClick(cell.square)"
       >
-        <span v-if="code" class="piece" :data-piece="code">{{ pieceGlyph(code) }}</span>
+        <span v-if="cell.lastMove" class="corner" />
+        <img
+          v-if="cell.piece"
+          class="piece"
+          :data-piece="cell.piece"
+          :src="pieceImage(cell.piece)"
+          alt=""
+        >
+        <span v-if="cell.move" class="dot" />
+        <span v-if="cell.capture" class="ring" />
+        <span v-if="cell.file === 'a'" class="coord coord-rank" :style="{ color: cell.look.coordColor }">
+          {{ cell.rank }}
+        </span>
+        <span v-if="cell.rank === '1'" class="coord coord-file" :style="{ color: cell.look.coordColor }">
+          {{ cell.file }}
+        </span>
       </button>
 
       <div v-if="pendingPromotion" class="promotion" role="dialog" aria-label="Choisir la pièce de promotion">
         <p class="promotion-title">Promotion</p>
         <div class="promotion-choices">
           <button
-            v-for="{ choice, glyph, label } in promotionChoices"
+            v-for="{ choice, image, label } in promotionChoices"
             :key="choice"
             type="button"
             class="promotion-choice"
@@ -184,7 +224,7 @@ function cancelPromotion() {
             :aria-label="label"
             @click="choosePromotion(choice)"
           >
-            {{ glyph }}
+            <img :src="image" alt="">
           </button>
         </div>
         <button type="button" class="promotion-cancel" data-testid="promotion-cancel" @click="cancelPromotion">
@@ -192,50 +232,121 @@ function cancelPromotion() {
         </button>
       </div>
     </div>
-
-    <div class="files">
-      <span v-for="file in FILES" :key="file" class="coord-file">{{ file }}</span>
-    </div>
   </div>
 </template>
 
 <style scoped>
-.board {
-  --size: min(90vw, 560px);
-  --light: #f0d9b5;
-  --dark: #b58863;
-
-  display: grid;
-  grid-template-columns: auto var(--size);
-  grid-template-areas:
-    'ranks grid'
-    '.     files';
-  gap: 0.25rem;
-  font-family: system-ui, sans-serif;
-  color: #555;
-}
-
-.ranks {
-  grid-area: ranks;
-  display: grid;
-  grid-template-rows: repeat(8, 1fr);
-  align-items: center;
-}
-
-.files {
-  grid-area: files;
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  text-align: center;
+/* The board sits in a harlequin frame, like in the design. */
+.frame {
+  padding: 10px;
+  background: var(--arlequin) 0 0 / 20px 20px;
+  box-shadow:
+    0 0 0 2px var(--encre),
+    0 0 0 4px var(--trait);
 }
 
 .grid {
-  grid-area: grid;
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  width: var(--size);
-  border: 2px solid #6b4f36;
   position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  /* Sizes below use cqi (1 % of the board width) to shrink on small screens. */
+  container-type: inline-size;
+}
+
+/* Windows high contrast mode removes the square colors: keep the real ones. */
+@media (forced-colors: active) {
+  .frame {
+    forced-color-adjust: none;
+  }
+}
+
+.square {
+  position: relative;
+  aspect-ratio: 1;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+/* Hover: a thin inner line, without changing the square color. */
+.square::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.light:hover::after {
+  box-shadow: inset 0 0 0 2px rgb(30 26 29 / 60%);
+}
+
+.dark:hover::after {
+  box-shadow: inset 0 0 0 2px rgb(251 246 236 / 80%);
+}
+
+/* Small dark corner on the two squares of the last move. */
+.corner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0;
+  height: 0;
+  border-top: min(16px, 2.5cqi) solid rgb(30 26 29 / 60%);
+  border-left: min(16px, 2.5cqi) solid transparent;
+}
+
+.piece {
+  position: absolute;
+  left: 7%;
+  top: 7%;
+  width: 86%;
+  height: 86%;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Empty square the selected piece can go to. */
+.dot {
+  position: absolute;
+  left: 36%;
+  top: 36%;
+  width: 28%;
+  height: 28%;
+  border-radius: 50%;
+  background: rgb(30 26 29 / 55%);
+  box-shadow: 0 0 0 2px rgb(251 246 236 / 75%);
+}
+
+/* Enemy piece the selected piece can take. */
+.ring {
+  position: absolute;
+  left: 5%;
+  top: 5%;
+  width: 90%;
+  height: 90%;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 5px solid rgb(30 26 29 / 60%);
+  box-shadow:
+    0 0 0 2px rgb(251 246 236 / 70%),
+    inset 0 0 0 2px rgb(251 246 236 / 70%);
+}
+
+.coord {
+  position: absolute;
+  left: min(5px, 0.8cqi);
+  font: 600 clamp(8px, 1.9cqi, 12px) var(--font-mono);
+}
+
+.coord-rank {
+  top: min(3px, 0.5cqi);
+}
+
+.coord-file {
+  bottom: min(3px, 0.5cqi);
 }
 
 /* Promotion choice: a panel over the board. */
@@ -247,81 +358,50 @@ function cancelPromotion() {
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
-  background: rgb(0 0 0 / 45%);
+  background: rgb(30 26 29 / 70%);
 }
 
 .promotion-title {
   margin: 0;
-  color: #fff;
-  font-weight: 600;
+  font: 800 28px/1 var(--font-titre);
+  color: var(--papier);
 }
 
 .promotion-choices {
   display: flex;
-  gap: 0.5rem;
+  gap: min(0.5rem, 2cqi);
 }
 
 .promotion-choice {
-  width: calc(var(--size) / 8);
-  aspect-ratio: 1;
-  border: 2px solid #6b4f36;
-  border-radius: 0.375rem;
-  background: var(--light);
-  font-size: calc(var(--size) / 8 * 0.6);
-  font-variant-emoji: text;
+  width: min(72px, 18cqi);
+  height: min(72px, 18cqi);
+  padding: min(6px, 1.5cqi);
+  border: 0;
+  border-radius: var(--rayon-carte);
+  background: var(--craie);
+  box-shadow: 0 0 0 2px var(--encre);
   cursor: pointer;
+}
+
+.promotion-choice:hover {
+  background: var(--sel-claire);
+}
+
+.promotion-choice img {
+  width: 100%;
+  height: 100%;
 }
 
 .promotion-cancel {
-  padding: 0.25rem 1rem;
-  border: 1px solid #fff;
-  border-radius: 0.375rem;
-  background: transparent;
-  color: #fff;
-  cursor: pointer;
-}
-
-.square {
-  aspect-ratio: 1;
+  height: 44px;
+  padding: 0 14px;
   border: 0;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  border-radius: var(--rayon-champ);
+  background: transparent;
+  color: var(--papier);
+  font-weight: 700;
+  font-size: 15px;
+  box-shadow: inset 0 0 0 1px var(--trait-fort);
   cursor: pointer;
-}
-
-.piece {
-  font-size: calc(var(--size) / 8 * 0.7);
-  line-height: 1;
-  color: #111;
-  font-variant-emoji: text;
-  user-select: none;
-}
-
-.selected {
-  box-shadow: inset 0 0 0 4px #f6c90e;
-}
-
-/* Empty square the selected piece can go to: a dot in the middle. */
-.target::after {
-  content: '';
-  width: 28%;
-  height: 28%;
-  border-radius: 50%;
-  background: rgb(0 0 0 / 25%);
-}
-
-/* Enemy piece the selected piece can capture: a ring around the square. */
-.capture {
-  box-shadow: inset 0 0 0 4px rgb(0 0 0 / 35%);
-}
-
-.light {
-  background: var(--light);
-}
-
-.dark {
-  background: var(--dark);
 }
 </style>

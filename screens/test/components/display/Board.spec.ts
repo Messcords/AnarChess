@@ -45,8 +45,9 @@ describe('Board with pieces', () => {
   it('shows each piece on its square', () => {
     const wrapper = mountWithPieces()
     expect(wrapper.findAll('.piece')).toHaveLength(32)
-    expect(wrapper.get('[data-square="e1"]').text()).toContain('♔')
-    expect(wrapper.get('[data-square="e8"]').text()).toContain('♚')
+    expect(wrapper.get('[data-square="e1"] .piece').attributes('data-piece')).toBe('wK')
+    expect(wrapper.get('[data-square="e8"] .piece').attributes('data-piece')).toBe('bK')
+    expect(wrapper.get('[data-square="e1"] .piece').attributes('src')).toBe('/pieces/wk.svg')
     expect(wrapper.find('[data-square="e4"] .piece').exists()).toBe(false)
   })
 
@@ -123,6 +124,19 @@ describe('Board with move rules', () => {
   })
 })
 
+describe('Board last move', () => {
+  it('marks the start and the end of the last move', () => {
+    const history: Move[] = [{ from: 'e2', to: 'e4' }]
+    const wrapper = mount(Board, { props: { board: initialBoard(), history } })
+    expect(squaresWith(wrapper, 'last-move')).toEqual(['e2', 'e4'])
+  })
+
+  it('marks nothing before the first move', () => {
+    const wrapper = mount(Board, { props: { board: initialBoard() } })
+    expect(squaresWith(wrapper, 'last-move')).toEqual([])
+  })
+})
+
 describe('Board castling', () => {
   it('offers castling only while the rook has not moved', async () => {
     const board = boardWith({ e1: 'wK', h1: 'wR' })
@@ -149,7 +163,7 @@ describe('Board promotion', () => {
 
     const choices = wrapper.findAll('[data-promotion]')
     expect(choices.map((choice) => choice.attributes('data-promotion'))).toEqual(['Q', 'R', 'B', 'N'])
-    expect(wrapper.get('[data-promotion="N"]').text()).toContain('♘')
+    expect(wrapper.get('[data-promotion="N"] img').attributes('src')).toBe('/pieces/wn.svg')
 
     await wrapper.get('[data-promotion="N"]').trigger('click')
     expect(wrapper.emitted('move')).toEqual([['e7', 'e8', 'N']])
