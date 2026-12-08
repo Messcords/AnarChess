@@ -21,11 +21,13 @@ describe('API client', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     await expect(createBoard('http://localhost:8000/')).resolves.toEqual(responseBody)
-    expect(fetchMock).toHaveBeenCalledWith('http://localhost:8000/boards', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: '{}',
-    })
+
+    const req = fetchMock.mock.calls[0]?.[0] as Request
+    expect(req).toBeInstanceOf(Request)
+    expect(req.url).toBe('http://localhost:8000/boards')
+    expect(req.method).toBe('POST')
+    expect(req.headers.get('Content-Type')).toBe('application/json')
+    expect(await req.text()).toBe('{}')
   })
 
   it('sends the player token with board updates and reset requests', async () => {
@@ -47,16 +49,17 @@ describe('API client', () => {
     await updateBoardState('http://localhost:8000', access, update)
     await resetBoard('http://localhost:8000', access)
 
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('http://localhost:8000/boards/brd%2F01')
-    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-Player-Token': access.token },
-      body: JSON.stringify(update),
-    })
-    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({
-      method: 'POST',
-      headers: { 'X-Player-Token': access.token },
-    })
+    const patchReq = fetchMock.mock.calls[0]?.[0] as Request
+    expect(patchReq.url).toBe('http://localhost:8000/boards/brd%2F01')
+    expect(patchReq.method).toBe('PATCH')
+    expect(patchReq.headers.get('Content-Type')).toBe('application/json')
+    expect(patchReq.headers.get('X-Player-Token')).toBe(access.token)
+    expect(await patchReq.text()).toBe(JSON.stringify(update))
+
+    const resetReq = fetchMock.mock.calls[1]?.[0] as Request
+    expect(resetReq.url).toBe('http://localhost:8000/boards/brd%2F01/reset')
+    expect(resetReq.method).toBe('POST')
+    expect(resetReq.headers.get('X-Player-Token')).toBe(access.token)
   })
 
   it('encodes the board id when joining', async () => {
@@ -67,8 +70,8 @@ describe('API client', () => {
 
     await joinBoard('http://localhost:8000', 'brd/01')
 
-    expect(fetchMock).toHaveBeenCalledWith('http://localhost:8000/boards/brd%2F01/join', {
-      method: 'POST',
-    })
+    const req = fetchMock.mock.calls[0]?.[0] as Request
+    expect(req.url).toBe('http://localhost:8000/boards/brd%2F01/join')
+    expect(req.method).toBe('POST')
   })
 })
