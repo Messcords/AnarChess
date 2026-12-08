@@ -206,3 +206,28 @@ def test_unknown_fields_are_ignored_and_null_bodies_rejected() -> None:
         )
         assert null_reset.status_code == 400
         assert null_reset.json()["code"] == "invalid_request"
+
+
+@pytest.mark.contract("joinBoard", "updateBoardState", "resetBoard")
+def test_optional_fields_reject_null() -> None:
+    with TestClient(app) as client:
+        white = client.post("/boards").json()
+        board_id = white["boardId"]
+        headers = {"X-Player-Token": white["token"]}
+        join = f"/boards/{board_id}/join"
+        assert client.post(join, json={"preferredRole": None}).status_code == 400
+        payload = {
+            "gameState": {"status": "waiting", "turn": "white", "ruleSet": None},
+            "board": white["board"],
+        }
+        assert (
+            client.patch(f"/boards/{board_id}", json=payload, headers=headers)
+        ).status_code == 400
+        reset = f"/boards/{board_id}/reset"
+        assert client.post(reset, json={"ruleSet": None}, headers=headers).status_code == 400
+        # Absent stays allowed, and outcome may be null (nullable in the contract).
+        payload["gameState"] = {"status": "waiting", "turn": "white", "outcome": None}
+        assert (
+            client.patch(f"/boards/{board_id}", json=payload, headers=headers)
+        ).status_code == 200
+        assert client.post(reset, headers=headers).status_code == 200
