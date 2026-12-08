@@ -47,7 +47,14 @@ def test_join_roles_and_capacity() -> None:
             ).status_code
             == 400
         )
-        assert client.post("/boards", json={"includeJester": False}).status_code == 400
+        assert client.post("/boards", json={"ruleSet": 123}).status_code == 400
+        assert client.post("/boards", json={"includeJester": False}).status_code == 201
+        assert (
+            client.post(
+                "/boards", content="null", headers={"Content-Type": "application/json"}
+            ).status_code
+            == 400
+        )
         assert client.post("/boards", content="{").status_code == 400
 
 
@@ -170,3 +177,32 @@ def test_generated_openapi_describes_board_matrix() -> None:
         "preferredRole"
     ]
     assert preferred_role["anyOf"][0]["enum"] == ["white", "black"]
+
+
+@pytest.mark.contract("joinBoard", "updateBoardState", "resetBoard")
+def test_unknown_fields_are_ignored_and_null_bodies_rejected() -> None:
+    with TestClient(app) as client:
+        white = client.post("/boards").json()
+        board_id = white["boardId"]
+        null_body = {"content": "null", "headers": {"Content-Type": "application/json"}}
+        assert client.post(f"/boards/{board_id}/join", **null_body).status_code == 400
+
+        joined = client.post(f"/boards/{board_id}/join", json={"extra": 1})
+        assert joined.status_code == 200
+        headers = {"X-Player-Token": white["token"]}
+        payload = {
+            "gameState": {"status": "in_progress", "turn": "black", "extra": 1},
+            "board": white["board"],
+            "extra": [],
+        }
+        assert (
+            client.patch(f"/boards/{board_id}", json=payload, headers=headers)
+        ).status_code == 200
+
+        reset = f"/boards/{board_id}/reset"
+        assert client.post(reset, headers=headers, json={"extra": 1}).status_code == 200
+        null_reset = client.post(
+            reset, headers=headers | null_body["headers"], content="null"
+        )
+        assert null_reset.status_code == 400
+        assert null_reset.json()["code"] == "invalid_request"
