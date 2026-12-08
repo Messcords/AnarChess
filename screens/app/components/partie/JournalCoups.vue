@@ -26,13 +26,15 @@ const entries = computed(() =>
 
     <p v-if="entries.length === 0" class="empty">Aucun coup joué pour l'instant.</p>
 
-    <ol v-else class="list">
-      <li v-for="entry in entries" :key="entry.key" class="entry" data-testid="journal-move">
-        <span class="turn">Tour {{ entry.turnNumber }}</span>
-        <strong class="side">{{ entry.side }}</strong>
-        <span class="move">{{ entry.text }}</span>
-      </li>
-    </ol>
+    <div v-else class="scroll">
+      <ol class="list">
+        <li v-for="entry in entries" :key="entry.key" class="entry" data-testid="journal-move">
+          <span class="turn">Tour {{ entry.turnNumber }}</span>
+          <strong class="side">{{ entry.side }}</strong>
+          <span class="move">{{ entry.text }}</span>
+        </li>
+      </ol>
+    </div>
   </section>
 </template>
 
@@ -52,6 +54,15 @@ const entries = computed(() =>
   margin: 0;
   font-size: 14px;
   color: var(--papier-2);
+}
+
+/* A long game scrolls inside the journal instead of stretching the page.
+   column-reverse starts the scroll at the bottom: the last move stays in view. */
+.scroll {
+  max-height: min(420px, 55vh);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column-reverse;
 }
 
 .list {

@@ -249,6 +249,15 @@ function cancelPromotion() {
   position: relative;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
+  /* Sizes below use cqi (1 % of the board width) to shrink on small screens. */
+  container-type: inline-size;
+}
+
+/* Windows high contrast mode removes the square colors: keep the real ones. */
+@media (forced-colors: active) {
+  .frame {
+    forced-color-adjust: none;
+  }
 }
 
 .square {
@@ -285,8 +294,8 @@ function cancelPromotion() {
   right: 0;
   width: 0;
   height: 0;
-  border-top: 16px solid rgb(30 26 29 / 60%);
-  border-left: 16px solid transparent;
+  border-top: min(16px, 2.5cqi) solid rgb(30 26 29 / 60%);
+  border-left: min(16px, 2.5cqi) solid transparent;
 }
 
 .piece {
@@ -328,16 +337,16 @@ function cancelPromotion() {
 
 .coord {
   position: absolute;
-  left: 5px;
-  font: 600 12px var(--font-mono);
+  left: min(5px, 0.8cqi);
+  font: 600 clamp(8px, 1.9cqi, 12px) var(--font-mono);
 }
 
 .coord-rank {
-  top: 3px;
+  top: min(3px, 0.5cqi);
 }
 
 .coord-file {
-  bottom: 3px;
+  bottom: min(3px, 0.5cqi);
 }
 
 /* Promotion choice: a panel over the board. */
@@ -360,13 +369,13 @@ function cancelPromotion() {
 
 .promotion-choices {
   display: flex;
-  gap: 0.5rem;
+  gap: min(0.5rem, 2cqi);
 }
 
 .promotion-choice {
-  width: 72px;
-  height: 72px;
-  padding: 6px;
+  width: min(72px, 18cqi);
+  height: min(72px, 18cqi);
+  padding: min(6px, 1.5cqi);
   border: 0;
   border-radius: var(--rayon-carte);
   background: var(--craie);

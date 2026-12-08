@@ -25,6 +25,28 @@ Reportés : page de démo `/dev/plateau`, fiches d'événement, journal des év�
 flèche, bulle d'événement, humeurs du Bouffon, Abandonner et Quitter, navigation au
 clavier. Le reste de ce document décrit la cible complète.
 
+## Mise à jour du 2026-12-08 : corrections après des tests de casse
+
+Tests faits dans un navigateur automatisé (clics au hasard, inspecteur, tailles
+d'écran). Corrigé, en HTML et CSS seulement :
+
+- Mode contraste élevé (`forced-colors`) : le plateau garde ses couleurs
+  (`forced-color-adjust: none`), sinon les cases et la sélection disparaissaient.
+- Journal des coups : hauteur limitée avec défilement, et le dernier coup reste visible
+  (`flex-direction: column-reverse`). Avant, 400 coups faisaient une page de 21 000 px.
+- Petits écrans : coordonnées, coin du dernier coup et choix de promotion suivent la
+  largeur du plateau (unités `cqi`). À 320 px, la promotion débordait du plateau.
+
+Après la fusion de la PR #33 dans `dev` : `pages/index.vue` garde la logique réseau
+(créer, rejoindre, synchroniser, réinitialiser) et rend `<PartieEcranJeu>`. Les
+contrôles créer et rejoindre passent par un `<slot>` en haut du panneau de droite. En
+ligne, le tour vient du serveur (`gameState.turn`).
+
+Pas corrigé, car il faut du script : un plateau mal formé (`null`, code de pièce
+inconnu) fait planter l'affichage pour de bon, Échap ne ferme pas la promotion, page 404
+par défaut de Nuxt, 64 arrêts de Tab sur le plateau. Hors design : on peut prendre le
+roi (pas d'échec ni de mat).
+
 ## Intention
 
 Le plateau ressemble aujourd'hui à un chess.com. AnarChess va ajouter des événements
