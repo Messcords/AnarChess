@@ -12,7 +12,7 @@ from models.board import (
     PlayerAccess,
     ResetBoardRequest,
 )
-from services.boards import BoardService
+from services.boards import BoardError, BoardService
 
 router = APIRouter(prefix="/boards", tags=["boards"])
 errors: dict[int | str, dict[str, Any]] = {
@@ -28,11 +28,21 @@ def get_board_service(request: Request) -> BoardService:
 BoardServiceDependency = Annotated[BoardService, Depends(get_board_service)]
 
 
+async def reject_null_body(request: Request) -> None:
+    """An optional body may be absent or a JSON object, never `null`."""
+    if (await request.body()).strip() == b"null":
+        raise BoardError(400, "invalid_request", "Invalid request parameters")
+
+
+no_null_body = [Depends(reject_null_body)]
+
+
 @router.post(
     "",
     status_code=201,
     response_model=CreatedPlayerAccess,
     responses={400: {"model": Error}},
+    dependencies=no_null_body,
 )
 async def create_board(
     service: BoardServiceDependency,
@@ -41,7 +51,12 @@ async def create_board(
     return await service.create(request or CreateBoardRequest())
 
 
-@router.post("/{id}/join", response_model=PlayerAccess, responses=errors)
+@router.post(
+    "/{id}/join",
+    response_model=PlayerAccess,
+    responses=errors,
+    dependencies=no_null_body,
+)
 async def join_board(
     id: str,
     service: BoardServiceDependency,
@@ -67,7 +82,12 @@ async def update_board(
     return await service.update(id, token, request)
 
 
-@router.post("/{id}/reset", response_model=BoardState, responses=errors)
+@router.post(
+    "/{id}/reset",
+    response_model=BoardState,
+    responses=errors,
+    dependencies=no_null_body,
+)
 async def reset_board(
     id: str,
     service: BoardServiceDependency,

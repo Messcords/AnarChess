@@ -4,7 +4,6 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   modules: ['@nuxt/eslint', '@nuxt/test-utils/module'],
 
-  // Configuration pour ton API Python (accessible via useRuntimeConfig().public.apiBase)
   runtimeConfig: {
     public: {
       apiBase: 'http://127.0.0.1:8000',
