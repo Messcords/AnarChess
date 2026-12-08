@@ -1,3 +1,5 @@
+[![CI](https://github.com/Messcords/AnarChess/actions/workflows/ci.yml/badge.svg)](https://github.com/Messcords/AnarChess/actions/workflows/ci.yml)
+
 # AnarChess
 
 A chess game where anarchy rules the game
