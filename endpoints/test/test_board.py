@@ -35,7 +35,25 @@ def test_create_board_rejects_invalid_parameters() -> None:
         response = client.post("/boards", json={"includeJester": False})
 
     assert response.status_code == 400
-    assert response.json() == {"detail": "Invalid request parameters"}
+    assert response.json() == {
+        "code": "invalid_request",
+        "message": "Invalid request parameters",
+    }
+
+
+def test_cors_allows_the_local_frontend() -> None:
+    with TestClient(app) as client:
+        response = client.options(
+            "/boards",
+            headers={
+                "Origin": "http://localhost:3000",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type,x-player-token",
+            },
+        )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
 
 
 @pytest.mark.contract("getBoardState")

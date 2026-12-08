@@ -1,7 +1,9 @@
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 import mongodb
@@ -23,6 +25,19 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        origin.strip()
+        for origin in os.getenv(
+            "CORS_ORIGINS",
+            "http://localhost:3000,http://127.0.0.1:3000",
+        ).split(",")
+        if origin.strip()
+    ],
+    allow_methods=["GET", "POST", "PATCH"],
+    allow_headers=["Content-Type", "X-Player-Token"],
+)
 app.include_router(boards_router)
 
 @app.exception_handler(BoardError)
@@ -36,10 +51,6 @@ async def board_error_handler(request: Request, exc: BoardError) -> JSONResponse
 async def validation_error_handler(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
-    if request.method == "POST" and request.url.path == "/boards":
-        return JSONResponse(
-            status_code=400, content={"detail": "Invalid request parameters"}
-        )
     return JSONResponse(
         status_code=400,
         content={"code": "invalid_request", "message": "Invalid request parameters"},

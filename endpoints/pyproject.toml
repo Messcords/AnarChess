@@ -22,6 +22,7 @@ package = false
 
 [dependency-groups]
 dev = [
+    "filelock>=4.3.0",
     "httpx2",
     "locust>=2.47.0",
     "pip-audit>=2.6.0",
