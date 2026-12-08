@@ -1,3 +1,5 @@
+[![CI](https://github.com/Messcords/AnarChess/actions/workflows/ci.yml/badge.svg)](https://github.com/Messcords/AnarChess/actions/workflows/ci.yml)
+
 # AnarChess
 
 AnarChess est un jeu d'échecs en ligne où l'anarchie s'invite sur le plateau.
@@ -83,6 +85,19 @@ charge.
 | `MONGO_DB_NAME` | Backend | `AnarChessDB` |
 | `CORS_ORIGINS` | Backend | `http://localhost:3000,http://127.0.0.1:3000` |
 | `NUXT_PUBLIC_API_BASE` | Frontend | `http://127.0.0.1:8000` |
+
+## Images Docker (ghcr.io)
+
+À chaque push sur `main` (PR fusionnée), le workflow [CD](.github/workflows/cd.yml) publie
+les images du backend et du frontend, avec les tags `latest` et le SHA du commit :
+
+- backend : [ghcr.io/messcords/anarchess-back](https://github.com/Messcords/AnarChess/pkgs/container/anarchess-back)
+- frontend : [ghcr.io/messcords/anarchess-front](https://github.com/Messcords/AnarChess/pkgs/container/anarchess-front)
+
+```bash
+docker pull ghcr.io/messcords/anarchess-back:latest
+docker pull ghcr.io/messcords/anarchess-front:latest
+```
 
 ## Documentation
 
