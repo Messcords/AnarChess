@@ -35,7 +35,10 @@ def test_create_board_rejects_invalid_parameters() -> None:
         response = client.post("/boards", json={"includeJester": False})
 
     assert response.status_code == 400
-    assert response.json() == {"detail": "Invalid request parameters"}
+    assert response.json() == {
+        "code": "invalid_request",
+        "message": "Invalid request parameters",
+    }
 
 
 def test_cors_allows_the_local_frontend() -> None:

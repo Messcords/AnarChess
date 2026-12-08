@@ -5,7 +5,6 @@ from fastapi import APIRouter, Depends, Header, Request
 from models.board import (
     BoardState,
     BoardStateUpdate,
-    CreateBoardError,
     CreateBoardRequest,
     CreatedPlayerAccess,
     Error,
@@ -33,7 +32,7 @@ BoardServiceDependency = Annotated[BoardService, Depends(get_board_service)]
     "",
     status_code=201,
     response_model=CreatedPlayerAccess,
-    responses={400: {"model": CreateBoardError}},
+    responses={400: {"model": Error}},
 )
 async def create_board(
     service: BoardServiceDependency,

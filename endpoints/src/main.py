@@ -51,10 +51,6 @@ async def board_error_handler(request: Request, exc: BoardError) -> JSONResponse
 async def validation_error_handler(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
-    if request.method == "POST" and request.url.path == "/boards":
-        return JSONResponse(
-            status_code=400, content={"detail": "Invalid request parameters"}
-        )
     return JSONResponse(
         status_code=400,
         content={"code": "invalid_request", "message": "Invalid request parameters"},
