@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Jeu d'échecs avec Bouffon — API HTTP (5 endpoints)
-  version: 0.4.0
+  version: 0.4.1
   description: >
     Contrat REST (sans WebSocket) : le frontend déplace les pièces,
     le backend gère l'accès, l'état du plateau et l'état de la partie.
@@ -235,6 +235,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BoardState'
+        '400':
+          description: Requête invalide (identifiant ou corps)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '403':
           description: Jeton joueur invalide
           content:
