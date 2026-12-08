@@ -1,7 +1,7 @@
 PNPM ?= pnpm
 .DEFAULT_GOAL := help
 
-.PHONY: help install serve build preview check lint fix audit
+.PHONY: help install serve build preview check typecheck lint fix audit
 
 help:
 	@printf '%s\n' \
@@ -14,6 +14,7 @@ help:
 		'  build   Build the application for production' \
 		'  preview Preview the production build' \
 		'  check   Run lint and tests' \
+		'  typecheck Check the code against docs/openapi.yaml types' \
 		'  lint    Check code with ESLint' \
 		'  fix     Apply ESLint fixes' \
 		'  audit   Check dependencies for security vulnerabilities'
@@ -32,6 +33,9 @@ preview:
 
 check:
 	$(PNPM) test:run
+
+typecheck:
+	$(PNPM) typecheck
 
 lint:
 	$(PNPM) exec eslint .

@@ -32,10 +32,20 @@ autre hôte frontend, configurez `CORS_ORIGINS` côté backend.
 ## Qualité
 
 ```bash
-make check   # lint + tests
-make lint    # ESLint
-make fix     # corrections automatiques ESLint
+make check      # tests
+make typecheck  # vérifie le code contre le contrat docs/openapi.yaml
+make lint       # ESLint
+make fix        # corrections automatiques ESLint
 ```
+
+## Contrat d'API
+
+Les types de l'API (`app/types/api.gen.ts`, non versionné) sont générés depuis
+[`docs/openapi.yaml`](../docs/openapi.yaml) par `pnpm contract:types`, lancé
+automatiquement à l'installation et par `make typecheck`. `app/utils/apiClient.ts`
+n'utilise que ces types : si le front lit ou envoie un champ absent du contrat,
+ou si le contrat renomme un champ utilisé par le front, `make typecheck` échoue,
+et le job CI `test-front` aussi.
 
 ## Production
 

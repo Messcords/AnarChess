@@ -1,40 +1,32 @@
+import type { components } from '../types/api.gen'
 import { parseApiError } from './apiError'
 import type { BoardMatrix } from './pieces'
 
+/**
+ * Every type below is derived from docs/openapi.yaml (generated into
+ * app/types/api.gen.ts by `pnpm contract:types`). Reading or sending a field
+ * that the contract does not declare is a type error caught by `make typecheck`.
+ */
+type Schemas = components['schemas']
+
+/**
+ * Narrows the contract type of an existing field. `K extends keyof T` fails if
+ * the contract drops or renames the field; `V extends T[K]` fails if the
+ * narrowed type no longer fits the contract.
+ */
+type Narrow<T, K extends keyof T, V extends T[K]> = Omit<T, K> & { [P in K]: V }
+
+/** Contract `Board` is `string[][]`; the front narrows cells to known piece codes. */
 export type Board = BoardMatrix
 
-export type PlayerRole = 'white' | 'black'
-export type BoardStatus = 'waiting' | 'in_progress' | 'finished'
+export type PlayerRole = Schemas['PlayerRole']
+export type BoardStatus = Schemas['BoardStatus']
+export type GameState = Schemas['GameState']
 
-export interface PlayerAccess {
-  boardId: string
-  playerId: string
-  role: PlayerRole
-  token: string
-}
-
-export interface CreatedPlayerAccess extends PlayerAccess {
-  board: Board
-}
-
-export interface GameState {
-  status: BoardStatus
-  turn: PlayerRole
-  ruleSet: string
-  players: Array<{ playerId: string; role: PlayerRole }>
-  outcome: { winner: PlayerRole | null; reason: 'no_pieces_left' | 'specific_rule' } | null
-}
-
-export interface BoardState {
-  id: string
-  gameState: GameState
-  board: Board
-}
-
-export interface BoardStateUpdate {
-  gameState: Pick<GameState, 'status' | 'turn'> & Partial<Pick<GameState, 'ruleSet' | 'outcome'>>
-  board: Board
-}
+export type PlayerAccess = Omit<Schemas['PlayerAccess'], 'board'>
+export type CreatedPlayerAccess = Narrow<Schemas['PlayerAccess'], 'board', Board>
+export type BoardState = Narrow<Schemas['BoardState'], 'board', Board>
+export type BoardStateUpdate = Narrow<Schemas['BoardStateUpdate'], 'board', Board>
 
 async function request<T>(apiBase: string, path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${apiBase.replace(/\/$/, '')}${path}`, init)

@@ -99,6 +99,18 @@ docker pull ghcr.io/messcords/anarchess-back:latest
 docker pull ghcr.io/messcords/anarchess-front:latest
 ```
 
+## Preuve : la CI bloque une rupture de contrat
+
+La PR [#51](https://github.com/Messcords/AnarChess/pull/51) renomme `boardId` en
+`gameId` côté back (et dans ses tests) sans modifier le contrat
+[docs/openapi.yaml](docs/openapi.yaml). `lint`, `test-back` et `test-front` restent
+verts, mais le job `contract` (Schemathesis) échoue : la réponse de `POST /boards`
+ne contient plus le champ obligatoire `boardId`. Comme `contract` est un check
+obligatoire de la protection de `main`, la fusion reste bloquée, même avec une
+approbation. La PR a été fermée sans être fusionnée.
+
+![PR #51 : le job contract échoue et la fusion est bloquée](docs/preuve-ci.png)
+
 ## Documentation
 
 - [User stories](docs/user-stories.md)
